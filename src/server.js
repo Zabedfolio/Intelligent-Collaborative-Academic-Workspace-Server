@@ -11,12 +11,14 @@ const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const hierarchyRoutes = require('./routes/hierarchyRoutes');
 const courseRoutes = require('./routes/courseRoutes');
+const resourceRoutes = require('./routes/resourceRoutes');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: '*' }
 });
+app.set('io', io);
 
 // Connect to MongoDB Atlas
 connectDB();
@@ -48,6 +50,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/hierarchy', hierarchyRoutes);
 app.use('/api/v1/courses', courseRoutes);
+app.use('/api/v1/resources', resourceRoutes);
 
 io.on('connection', (socket) => {
   console.log(`Socket connected: ${socket.id}`);
