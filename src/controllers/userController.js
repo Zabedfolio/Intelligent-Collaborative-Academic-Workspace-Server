@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const StudentProfile = require('../models/StudentProfile');
 const TeacherProfile = require('../models/TeacherProfile');
+const Course = require('../models/Course');
 const {
   updateProfileSchema,
   availabilitySchema,
@@ -285,10 +286,103 @@ const updateLastScope = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/v1/users/scope/options
+ * Returns user-enrolled departments, semesters, and courses in a lightweight structured tree,
+ * along with the student's persisted lastScope.
+ */
+const getScopeOptions = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const role = req.user.role || 'student';
+
+    const courseQuery = { active: true };
+    if (role === 'student') {
+      const enrolledCount = await Course.countDocuments({
+        active: true,
+        enrolledStudentIds: userId
+      });
+      if (enrolledCount > 0) {
+        courseQuery.enrolledStudentIds = userId;
+      }
+    }
+
+    const courses = await Course.find(courseQuery)
+      .select('courseCode title departmentId semesterId contextLastUpdated aiConfig')
+      .populate('departmentId', 'name code')
+      .populate('semesterId', 'name code year term')
+      .sort({ courseCode: 1 })
+      .lean();
+
+    const deptMap = new Map();
+
+    for (const course of courses) {
+      const deptDoc = course.departmentId;
+      const semDoc = course.semesterId;
+      if (!deptDoc || !semDoc) continue;
+
+      const deptId = String(deptDoc._id);
+      const semId = String(semDoc._id);
+
+      if (!deptMap.has(deptId)) {
+        deptMap.set(deptId, {
+          id: deptId,
+          name: deptDoc.name,
+          code: deptDoc.code || '',
+          semesters: new Map()
+        });
+      }
+
+      const deptEntry = deptMap.get(deptId);
+      if (!deptEntry.semesters.has(semId)) {
+        deptEntry.semesters.set(semId, {
+          id: semId,
+          name: semDoc.name,
+          code: semDoc.code || '',
+          courses: []
+        });
+      }
+
+      deptEntry.semesters.get(semId).courses.push({
+        id: String(course._id),
+        courseCode: course.courseCode,
+        title: course.title,
+        contextLastUpdated: course.contextLastUpdated,
+        aiConfig: {
+          strictCourseMode: course.aiConfig?.strictCourseMode ?? true,
+          cumulativeFinalScope: course.aiConfig?.cumulativeFinalScope ?? false
+        }
+      });
+    }
+
+    const departments = Array.from(deptMap.values()).map((dept) => ({
+      id: dept.id,
+      name: dept.name,
+      code: dept.code,
+      semesters: Array.from(dept.semesters.values())
+    }));
+
+    const studentProfile = await StudentProfile.findOne({ userId }).select('lastScope').lean();
+
+    return res.json({
+      success: true,
+      departments,
+      lastScope: studentProfile?.lastScope || null
+    });
+  } catch (error) {
+    console.error('Error fetching scope options:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Internal server error while fetching scope options'
+    });
+  }
+};
+
 module.exports = {
   getProfile,
   updateProfile,
   updateAvailability,
-  updateLastScope
+  updateLastScope,
+  getScopeOptions
 };
 
