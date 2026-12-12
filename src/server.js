@@ -13,6 +13,7 @@ const hierarchyRoutes = require('./routes/hierarchyRoutes');
 const courseRoutes = require('./routes/courseRoutes');
 const resourceRoutes = require('./routes/resourceRoutes');
 const tutorRoutes = require('./routes/tutorRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
 const { registerCacheInvalidationHooks } = require('./services/ragCacheService');
 
 const app = express();
@@ -58,6 +59,7 @@ app.use('/api/v1/hierarchy', hierarchyRoutes);
 app.use('/api/v1/courses', courseRoutes);
 app.use('/api/v1/resources', resourceRoutes);
 app.use('/api/v1/tutor', tutorRoutes);
+app.use('/api/v1/analytics', analyticsRoutes);
 
 io.on('connection', (socket) => {
   console.log(`Socket connected: ${socket.id}`);

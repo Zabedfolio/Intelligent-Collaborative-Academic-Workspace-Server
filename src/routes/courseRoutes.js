@@ -11,9 +11,11 @@ const {
   enrollStudents,
   unenrollStudent
 } = require('../controllers/courseController');
+const { getCourseTokenSavings } = require('../controllers/analyticsController');
 
 // 1. Public / Authenticated Course Catalog Queries
 router.get('/', getCourses);
+router.get('/:courseId/token-savings', getCourseTokenSavings);
 router.get('/:id', getCourseById);
 
 // 2. Teacher & Admin Course Management Operations
