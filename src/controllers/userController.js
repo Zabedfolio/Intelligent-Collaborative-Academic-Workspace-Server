@@ -285,10 +285,31 @@ const updateLastScope = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/v1/users/quota-status
+ * Returns current student daily query quota usage and reset timestamp.
+ */
+const getUserQuotaStatus = async (req, res) => {
+  try {
+    const { getQuotaStatus } = require('../services/usageTracker');
+    const { resolveStudentKey } = require('../middleware/rateLimiter');
+    const studentKey = resolveStudentKey(req);
+    const status = await getQuotaStatus(studentKey);
+    return res.json({
+      success: true,
+      data: status
+    });
+  } catch (error) {
+    console.error('Error fetching quota status:', error);
+    return res.status(500).json({ success: false, error: 'Failed to retrieve quota status.' });
+  }
+};
+
 module.exports = {
   getProfile,
   updateProfile,
   updateAvailability,
-  updateLastScope
+  updateLastScope,
+  getUserQuotaStatus
 };
 

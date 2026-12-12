@@ -5,8 +5,12 @@ const {
   getProfile,
   updateProfile,
   updateAvailability,
-  updateLastScope
+  updateLastScope,
+  getUserQuotaStatus
 } = require('../controllers/userController');
+
+// Quota status endpoint
+router.get('/quota-status', getUserQuotaStatus);
 
 // All profile endpoints require an active authenticated Better-Auth session
 router.get('/profile', requireAuth, getProfile);
