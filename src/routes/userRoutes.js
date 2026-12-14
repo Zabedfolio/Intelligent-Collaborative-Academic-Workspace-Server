@@ -6,7 +6,9 @@ const {
   updateProfile,
   updateAvailability,
   updateLastScope,
-  getScopeOptions
+  getScopeOptions,
+  updateMatchingOptIn,
+  getCourseCompatibility
 } = require('../controllers/userController');
 
 // All profile endpoints require an active authenticated Better-Auth session
@@ -16,6 +18,8 @@ router.put('/availability', requireAuth, updateAvailability);
 router.put('/scope', requireAuth, updateLastScope);
 router.get('/scope/options', requireAuth, getScopeOptions);
 router.post('/scope/save-last', requireAuth, updateLastScope);
+router.patch('/matching/opt-in', requireAuth, updateMatchingOptIn);
+router.get('/matching/compatibility', requireAuth, getCourseCompatibility);
 
 module.exports = router;
 

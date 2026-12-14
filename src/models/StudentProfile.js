@@ -51,6 +51,26 @@ const studentProfileSchema = new mongoose.Schema(
       courseId: { type: String, default: 'cs401' },
       courseName: { type: String, default: 'Advanced Machine Learning & Neural Networks' },
       examType: { type: String, enum: ['midterm', 'final'], default: 'midterm' }
+    },
+    matchingOptIn: {
+      type: Boolean,
+      default: true,
+      index: true
+    },
+    preferredGroupSize: {
+      type: Number,
+      min: 2,
+      max: 8,
+      default: 4
+    },
+    featureVector: {
+      topicMastery: { type: Map, of: Number, default: {} },
+      availabilityBitmask: { type: [Number], default: () => Array(168).fill(0) },
+      goalVector: { type: [Number], default: [] },
+      goalKeywords: { type: [String], default: [] },
+      preferredGroupSize: { type: Number, default: 4 },
+      compositeVector: { type: [Number], default: [] },
+      updatedAt: { type: Date, default: Date.now }
     }
   },
   {

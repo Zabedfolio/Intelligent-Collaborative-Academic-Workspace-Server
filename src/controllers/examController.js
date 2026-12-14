@@ -2,6 +2,7 @@ const { z } = require('zod');
 const Course = require('../models/Course');
 const Exam = require('../models/Exam');
 const { generateGroundedExam } = require('../services/examGeneratorService');
+const { refreshStudentFeatureVector } = require('../services/profileVectorService');
 
 const generateExamSchema = z.object({
   courseId: z.string().min(1, 'courseId is required'),
@@ -21,6 +22,7 @@ function createExamController(deps = {}) {
   const CourseModel = deps.Course || Course;
   const ExamModel = deps.Exam || Exam;
   const generateFn = deps.generateGroundedExam || generateGroundedExam;
+  const refreshVectorFn = deps.refreshStudentFeatureVector || refreshStudentFeatureVector;
 
   async function generateExam(req, res) {
     try {
@@ -144,6 +146,13 @@ function createExamController(deps = {}) {
       await ExamModel.findByIdAndUpdate(exam._id, {
         lastSubmission: submission
       });
+
+      const studentId = req.user?.id || req.user?._id || exam.studentId;
+      if (studentId) {
+        Promise.resolve(refreshVectorFn(String(studentId))).catch((err) => {
+          console.warn('[ProfileVector] Refresh after exam failed:', err.message);
+        });
+      }
 
       return res.json({
         success: true,

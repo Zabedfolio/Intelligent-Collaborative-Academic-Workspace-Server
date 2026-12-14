@@ -10,7 +10,7 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['ingestion_failed', 'ingestion_completed', 'system'],
+      enum: ['ingestion_failed', 'ingestion_completed', 'study_group_assigned', 'system'],
       default: 'system',
       index: true
     },

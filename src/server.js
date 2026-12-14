@@ -14,6 +14,7 @@ const courseRoutes = require('./routes/courseRoutes');
 const resourceRoutes = require('./routes/resourceRoutes');
 const tutorRoutes = require('./routes/tutorRoutes');
 const examRoutes = require('./routes/examRoutes');
+const groupRoutes = require('./routes/groupRoutes');
 
 const app = express();
 const server = http.createServer(app);
@@ -55,6 +56,7 @@ app.use('/api/v1/courses', courseRoutes);
 app.use('/api/v1/resources', resourceRoutes);
 app.use('/api/v1/tutor', tutorRoutes);
 app.use('/api/v1/exams', examRoutes);
+app.use('/api/v1/groups', groupRoutes);
 
 io.on('connection', (socket) => {
   console.log(`Socket connected: ${socket.id}`);

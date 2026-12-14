@@ -3,6 +3,10 @@ const StudentProfile = require('../models/StudentProfile');
 const TeacherProfile = require('../models/TeacherProfile');
 const Course = require('../models/Course');
 const {
+  refreshStudentFeatureVector,
+  generateCourseCompatibilityMatrix
+} = require('../services/profileVectorService');
+const {
   updateProfileSchema,
   availabilitySchema,
   lastScopeSchema
@@ -378,11 +382,84 @@ const getScopeOptions = async (req, res) => {
   }
 };
 
+/**
+ * PATCH /api/v1/users/matching/opt-in
+ * Allows a student to opt in or opt out of automated study group matching at any time
+ */
+const updateMatchingOptIn = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { matchingOptIn, preferredGroupSize } = req.body || {};
+
+    if (typeof matchingOptIn !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        error: 'matchingOptIn (boolean) is required'
+      });
+    }
+
+    const update = { matchingOptIn };
+    if (preferredGroupSize !== undefined) {
+      const size = Number(preferredGroupSize);
+      if (Number.isNaN(size) || size < 2 || size > 8) {
+        return res.status(400).json({
+          success: false,
+          error: 'preferredGroupSize must be between 2 and 8'
+        });
+      }
+      update.preferredGroupSize = size;
+    }
+
+    const updated = await StudentProfile.findOneAndUpdate(
+      { userId },
+      { $set: update },
+      { new: true, upsert: true }
+    );
+
+    if (matchingOptIn) {
+      await refreshStudentFeatureVector(userId).catch(() => {});
+    }
+
+    return res.json({
+      success: true,
+      matchingOptIn: updated.matchingOptIn,
+      preferredGroupSize: updated.preferredGroupSize
+    });
+  } catch (error) {
+    console.error('Error updating matching opt-in:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Internal server error while updating matching preference'
+    });
+  }
+};
+
+/**
+ * GET /api/v1/users/matching/compatibility?courseId=...
+ * Returns compatibility matrix between opted-in students in the specified course
+ */
+const getCourseCompatibility = async (req, res) => {
+  try {
+    const { courseId } = req.query;
+    if (!courseId) {
+      return res.status(400).json({ success: false, error: 'courseId query parameter is required' });
+    }
+
+    const result = await generateCourseCompatibilityMatrix(courseId);
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    const status = error.statusCode || 500;
+    return res.status(status).json({ success: false, error: error.message });
+  }
+};
+
 module.exports = {
   getProfile,
   updateProfile,
   updateAvailability,
   updateLastScope,
-  getScopeOptions
+  getScopeOptions,
+  updateMatchingOptIn,
+  getCourseCompatibility
 };
 
